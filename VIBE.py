@@ -1,10 +1,9 @@
 # Terrance Nichols
 # CIS261
 # WK10 VIBE Coding
+
 import os
 import sys
-import termios
-import tty
 
 DATA_FILE = "student_grades.txt"
 
@@ -181,18 +180,28 @@ def view_class_statistics(students):
 
 
 def get_menu_choice_with_esc():
-    fd = sys.stdin.fileno()
-    old_settings = termios.tcgetattr(fd)
+    """Supports single-key ESC in standard terminals and falls back to input() in Jupyter/IDEs."""
     try:
-        tty.setraw(sys.stdin.fileno())
-        ch = sys.stdin.read(1)
-        if ch == "\x1b":
-            print("^[")
+        import termios
+        import tty
+
+        fd = sys.stdin.fileno()
+        old_settings = termios.tcgetattr(fd)
+        try:
+            tty.setraw(fd)
+            ch = sys.stdin.read(1)
+            if ch == "\x1b":
+                print("^[")
+                return "ESC"
+            print(ch)
+            return ch
+        finally:
+            termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+    except Exception:
+        choice = input().strip()
+        if choice == "\x1b" or choice.upper() == "ESC":
             return "ESC"
-        print(ch)
-        return ch
-    finally:
-        termios.tcsetattr(fd, termios.TCSADRAIN, old_settings)
+        return choice
 
 
 def main():
@@ -204,14 +213,14 @@ def main():
     while True:
         print("\n" + "=" * 60)
         print("STUDENT GRADE CALCULATOR")
-        print("============================================================")
+        print("=" * 60)
         print("1. Add New Student")
         print("2. Display All Students")
         print("3. Search Student by Name")
         print("4. View Class Statistics")
-        print("5. Save and Exit (or press ESC)")
+        print("5. Save and Exit (or type ESC)")
         print("=" * 60)
-        print("Select an option (1-5) or press ESC to exit: ", end="", flush=True)
+        print("Select an option (1-5) or press/type ESC to exit: ", end="", flush=True)
 
         choice = get_menu_choice_with_esc()
 
@@ -228,9 +237,8 @@ def main():
             print("Thank you for using Student Grade Calculator!")
             break
         else:
-            print("Invalid choice. Please enter 1-5 or press ESC.")
+            print("Invalid choice. Please enter 1-5 or ESC.")
 
 
 if __name__ == "__main__":
     main()
-
